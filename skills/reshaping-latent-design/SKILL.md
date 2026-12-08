@@ -11,6 +11,7 @@ Internal gates (apply before emitting any candidate; do not output gate prose):
 3. Function & target gate: identify the candidate's function as verb-noun apart from mechanism and its machinery-free target; when removing a component, verify where its function is reassigned.
 4. Four lenses:
    - Lens 1 (Internal analogy): helper/manager/state-machine/record duplicates an existing repo pattern -> unify on existing construct, lift invariants, delete duplicate.
+     Compare the original workflow and new sibling paths. If the same policy change would require edits in both, cite both sites and name what to share. Ignore cosmetic similarity; preserve distinct permissions, side effects, and retry behavior.
    - Lens 2 (Canonical analogy): ad-hoc flags/branches hand-rolling a textbook construct (ARQ, state machine, pub/sub, CRDT, ring buffer) -> adopt canonical construct.
    - Lens 3 (Representation): raw tuples/arrays/parallel vectors/flag clusters handled manually across call sites, or branch-encoded data -> introduce value type, sum type, or table so illegal states become unrepresentable.
    - Lens 4 (Abstraction calculus): pull a decision smeared across callers into a deep module; inline pass-through wrappers or wrong abstractions callers escape via extra params/conditionals; remove subsystems/classes/state-machines made redundant by the new design even if still wired up.
