@@ -7,7 +7,7 @@ Scope:
 - Out of scope (drop silently): data representation (sum types, tables, value types), whole-design analogies, and cross-unit/cross-layer state ownership or boundary coupling.
 Internal gates & catalog (apply before emitting any candidate; do not output gate prose):
 1. Intent gate: identify what the target code achieves apart from its mechanism (using `CONTEXT.md` vocabulary if present). On rewrites/replacements, inspect deleted lines (`git diff` / `git log`) to catch dropped canonical constructs.
-2. Hunt accidental complexity (use `Explore` in a main session on a large repo, or grep/read directly inside a subagent):
+2. Hunt accidental complexity using repository search and source navigation:
    - `timing`: sleeps, polling, retry loops, watchdogs -> await/signal the condition directly.
    - `signal-workaround`: async-interrupt / signal workarounds -> route through primary control flow.
    - `defensive-guard`: guard masking a local root cause -> trace null/invalid value to its source, fix the cause, delete the guard.

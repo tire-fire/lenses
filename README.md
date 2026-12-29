@@ -1,14 +1,33 @@
 # lenses
 
-A Claude Code plugin that reviews a branch with seven independent reviewers instead of
-one, then makes the orchestrator write every finding down before it fixes anything.
+A branch review protocol for coding agents. Each lens investigates a different
+question. The coordinator reconciles every reported finding against a ledger
+before making fixes.
 
-Each lens is a fresh-context subagent that sees the diff and nothing else: not your
-reasoning, not the other lenses, and in one case not even the commit messages. They
-run concurrently, they report, and the orchestrator ledgers every finding with a
-disposition before the first edit. Two lenses reaching the same conclusion from
-different directions is the strongest signal the process produces, and the ledger is
-what stops single-lens findings from evaporating.
+## Use from any harness
+
+Point the agent at a checkout of this repository. Keep `SKILL.md`, `skills/`
+and `scripts/` together. No plugin installation or skill discovery required.
+
+```text
+Read /path/to/lenses/SKILL.md and review the current repository against main.
+Report findings only.
+```
+
+The portable profile runs lenses 1–6. The Claude Code `/lenses` adapter retains
+all seven. Profiles are explicit: a portable pass does not satisfy a seven-lens
+review. Specify a base ref or `base..head` to avoid relying on remote discovery.
+For `--followup`, supply the previous reviewed head and ledger.
+
+| Available capabilities | Result |
+|---|---|
+| Concurrent isolated agents | Parallel independent reviews |
+| One isolated agent at a time | Sequential independent reviews |
+| Only one shared context | Non-independent, advisory findings |
+| No script execution or writable scratch space | Advisory ledger only; supply a diff if the agent cannot compare revisions |
+
+Validated reviews require Git, Bash, awk, writable temporary storage and access
+to the target and Lenses files. GitHub CLI is optional. Advisory runs never edit.
 
 ## The seven lenses
 
@@ -34,7 +53,7 @@ Lens 2 is briefed without the commit messages on purpose. Knowing the intent mak
 reviewer grade execution against it, which is exactly the anchor that lens exists to
 escape.
 
-## Install
+## Claude Code installation
 
 ```
 claude plugin marketplace add tire-fire/lenses
@@ -50,13 +69,13 @@ Then, in any repo:
 /lenses --followup       # focused follow-up pass (removing-bandaids, checking-correctness, fixing-comments, + auditing-security when security surfaces changed) after applying ledger fixes
 ```
 
-## What the command does
+## What `/lenses` does
 
 1. **Resolves the range at the merge base**, never at the base tip, so a base that
    moved since the fork does not show up as reverse changes the branch never made.
    Stacked branches are reviewed as a stack.
 2. **Resolves a repo profile** from the tree: the stack, the check commands (from
-   `CLAUDE.md`, the deploy or CI script, or the package manifest), which directories
+   repository instructions, the deploy or CI script, or the package manifest), which directories
    ship and which only test, whether an architecture document or threat model
    (`THREAT_MODEL.md` / `ARCHITECTURE.md`) exists, and the per-repo lens block
    described below. Every lens is briefed from the same profile.
@@ -80,7 +99,8 @@ Then, in any repo:
 
 ## Reading a review ledger
 
-Each round pairs `/tmp/lens-ledger-<branch>.md` with its `.md.reports` file.
+Each round pairs `lens-ledger-<review-id>.md` with its `.md.reports` file in a
+fresh temporary directory or the repository's configured review-notes directory.
 Source IDs identify the lens and finding within that round. Use one primary
 location: `path:52` or `path:L52-71` for code, `path:FILE` for Lens 2
 whole-file scope findings, or `PR-body` for PR descriptions. `OPEN` and `ASKED`
@@ -94,14 +114,21 @@ F02 | L2-02 | Linear lookup | src/registry.py:88 | DEFERRED-142 | Registry cappe
 ```
 
 Run `scripts/validate-ledger.sh <ledger-file> <ledger-file>.reports` to check
-closure. Add `--before-fixes` to allow unresolved rows during intake. For a
-focused pass add `--followup` (lenses 1, 3, 6, 7) or `--followup-no-security`
-(1, 3, 6). Full rounds expect all seven.
+closure. Put options before the two paths. Add `--before-fixes` to allow
+unresolved rows during intake. Select exactly one row below for both checks:
+
+| Review | Expected lenses | Profile option |
+|---|---|---|
+| Portable full | 1–6 | `--portable` |
+| Claude full | 1–7 | none |
+| Focused with Lens 7 | 1, 3, 6, 7 | `--followup` |
+| Portable focused or Claude focused without Lens 7 | 1, 3, 6 | `--followup-no-security` |
 
 ## Making it sharp for your repo
 
 The command works on any codebase as-is. What makes it sharp is a short
-`## Review lenses` section in your repo's `CLAUDE.md`, which the orchestrator quotes
+`## Review lenses` section in applicable instructions such as `AGENTS.md` or
+`CLAUDE.md`, which the orchestrator quotes
 verbatim into the matching lens briefs. It holds the things that cannot be derived
 from the tree:
 
@@ -167,8 +194,11 @@ Ruff's `ERA` rule already rejects commented-out code; do not spend findings on i
 
 ## Using the skills on their own
 
-The seven bundled skills are ordinary Claude Code skills and work outside the
-command: `lenses:removing-bandaids`, `lenses:trimming-bloat`,
+For a standalone portable pass, ask the agent to read `skills/<name>/SKILL.md`
+and apply it to a specific range. This skips orchestration and ledger validation.
+
+Claude Code also exposes the bundled skills outside the command:
+`lenses:removing-bandaids`, `lenses:trimming-bloat`,
 `lenses:checking-correctness`, `lenses:reshaping-latent-design`,
 `lenses:evaluating-architecture`, `lenses:fixing-comments`,
 `lenses:auditing-security`. Each is advisory: it diagnoses and proposes (and
