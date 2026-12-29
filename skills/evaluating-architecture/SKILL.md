@@ -2,7 +2,7 @@
 name: evaluating-architecture
 description: Evaluates cross-unit structural design across six axes: state ownership, single authority, layer direction, truth propagation, minimum scope, and boundary coupling. Use when designing or reviewing cross-layer components and state boundaries.
 ---
-Authority: Read and cite `CONTEXT.md`, `ARCHITECTURE.md`, or `CLAUDE.md` if present; otherwise cite axis number (1-6) below.
+Authority: Read and cite `CONTEXT.md`, `ARCHITECTURE.md`, or applicable repository instructions (e.g. `AGENTS.md`) if present; otherwise cite axis number (1-6) below.
 Axes ("no" = finding):
 1. Ownership: Is state stored where decisions about it are made? Move state to decision owner or make owner authoritative and callers read-only.
 2. Single authority: Is there one authoritative source for each fact rather than multiple reconstructions (graph walks, handshakes, re-derivation)? Name the authority; make all callers read it.

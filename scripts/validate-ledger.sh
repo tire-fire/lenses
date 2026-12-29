@@ -6,20 +6,23 @@ before=0
 while [[ "${1:-}" == --* ]]; do
   case "$1" in
     --before-fixes) before=1 ;;
-    --followup|--followup-no-security)
+    --portable|--followup|--followup-no-security)
       if [[ "$expected" != 1234567 ]]; then
-        echo "Specify only one follow-up mode" >&2
+        echo "Specify only one review profile" >&2
         exit 1
       fi
-      expected=1367
-      if [[ "$1" == --followup-no-security ]]; then expected=136; fi
+      case "$1" in
+        --portable) expected=123456 ;;
+        --followup) expected=1367 ;;
+        --followup-no-security) expected=136 ;;
+      esac
       ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
   shift
 done
 if [[ $# != 2 || ! -f "$1" || ! -f "$2" ]]; then
-  echo "Usage: validate-ledger.sh [--before-fixes] [--followup|--followup-no-security] <ledger-file> <reports-file>" >&2
+  echo "Usage: validate-ledger.sh [--before-fixes] [--portable|--followup|--followup-no-security] <ledger-file> <reports-file>" >&2
   exit 1
 fi
 

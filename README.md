@@ -1,14 +1,43 @@
 # lenses
 
-A Claude Code plugin that reviews a branch with seven independent reviewers instead of
-one, then makes the orchestrator write every finding down before it fixes anything.
+A branch review protocol for coding agents. Each lens investigates a different
+question. The coordinator reconciles every reported finding against a ledger
+before making fixes.
 
-Each lens is a fresh-context subagent that sees the diff and nothing else: not your
-reasoning, not the other lenses, and in one case not even the commit messages. They
-run concurrently, they report, and the orchestrator ledgers every finding with a
-disposition before the first edit. Two lenses reaching the same conclusion from
-different directions is the strongest signal the process produces, and the ledger is
-what stops single-lens findings from evaporating.
+## Use from any harness
+
+Point the agent at a checkout of this repository. Keep `SKILL.md`, `skills/`
+and `scripts/` together. The agent can read the files directly.
+
+```text
+Read /path/to/lenses/SKILL.md and review the current repository against main.
+Report findings only.
+```
+
+The root `SKILL.md` runs lenses 1–6. Lens 7 is a separate skill, not part of
+the orchestrated review. Specify a base ref or `base..head` to avoid relying
+on remote discovery.
+
+For `--followup`, supply the previous reviewed head and ledger. For committed,
+file-backed follow-ups, the coordinator runs
+`scripts/resolve-range.sh --followup <previous-head> [base-ref|base..target]`
+once. Omit the comparison for automatic upstream discovery. `RANGE` is the fix
+delta; `CONTEXT_RANGE` is the full branch comparison.
+
+Inline reviews use supplied or native comparisons without running scripts.
+For uncommitted fixes, compare immutable pre-fix and post-fix snapshots.
+An explicit target need not be checked out for review; edits require a matching
+worktree.
+
+| Available capabilities | Result |
+|---|---|
+| Concurrent isolated agents | Parallel independent reviews |
+| One isolated agent at a time | Sequential independent reviews |
+| Only one shared context | Non-independent, advisory findings |
+| No script execution or writable scratch space | Advisory ledger only; supply a diff if the agent cannot compare revisions |
+
+Validated reviews require Git, Bash, awk, writable temporary storage and access
+to the target and Lenses files. GitHub CLI is optional. Advisory runs never edit.
 
 ## The seven lenses
 
@@ -34,34 +63,17 @@ Lens 2 is briefed without the commit messages on purpose. Knowing the intent mak
 reviewer grade execution against it, which is exactly the anchor that lens exists to
 escape.
 
-## Install
-
-```
-claude plugin marketplace add tire-fire/lenses
-claude plugin install lenses@lenses
-```
-
-Then, in any repo:
-
-```
-/lenses                  # review the current branch against its upstream base
-/lenses main             # review against a base ref (merge-based automatically)
-/lenses abc123..HEAD     # review an explicit range
-/lenses --followup       # focused follow-up pass (removing-bandaids, checking-correctness, fixing-comments, + auditing-security when security surfaces changed) after applying ledger fixes
-```
-
-## What the command does
+## How a review works
 
 1. **Resolves the range at the merge base**, never at the base tip, so a base that
    moved since the fork does not show up as reverse changes the branch never made.
    Stacked branches are reviewed as a stack.
 2. **Resolves a repo profile** from the tree: the stack, the check commands (from
-   `CLAUDE.md`, the deploy or CI script, or the package manifest), which directories
-   ship and which only test, whether an architecture document or threat model
-   (`THREAT_MODEL.md` / `ARCHITECTURE.md`) exists, and the per-repo lens block
-   described below. Every lens is briefed from the same profile.
-3. **Launches all seven lenses in one message**, each as a `general-purpose` subagent
-   with the skill it needs and a brief written for that lens.
+   repository instructions, the deploy or CI script, or the package manifest), which directories
+   ship and which only test, architecture and spec paths, and the per-repo lens
+   block described below.
+3. **Dispatches the selected reviewers** with a common snapshot and a brief
+   for each lens. Isolated reviewers do not see each other's reports.
 4. **Accounts for every finding** before the first fix. Each reviewer numbers its
    findings and reports a count, even when clean. The ledger preserves all source
    IDs when reviewers agree. Validation checks report footers, counts, nonempty
@@ -69,18 +81,16 @@ Then, in any repo:
 5. **Synthesizes**: convergent findings first, single-lens findings verified before
    acting, rejections written down with a citation, and an audit of the orchestrator's
    own fix diff hunk by hunk, because the lenses only ever saw the pre-fix code.
-6. **Runs a focused follow-up pass on Round 2+** (`removing-bandaids`, `checking-correctness`,
-   `fixing-comments`, plus `auditing-security` whenever the fixes touched auth, routes, input
-   validation, templates/DOM, subprocess/storage/network calls, or credentials) after
-   applying a round's ledger fixes, hunting fix-induced regressions, leftover
-   transition scaffolding, and newly written or invalidated comments (unless the fixes
-   reshaped cross-package architecture or introduced new types/files, in which case
-   all seven lenses run again). A follow-up is required whenever the fixes changed
-   behavior or structure, and the loop stops once a round finds only names and wording.
+6. **Rechecks fixes** with lenses 1, 3 and 6 after behavior or structure changes.
+   Cross-package redesigns, new data structures or new files trigger all six
+   reviewers. Stop after five rounds or the configured cap.
 
 ## Reading a review ledger
 
-Each round pairs `/tmp/lens-ledger-<branch>.md` with its `.md.reports` file.
+File-backed rounds pair `lens-ledger-<review-id>.md` with its `.md.reports`
+file in a fresh temporary directory or the configured review-notes directory.
+Later rounds insert `-r2`, `-r3`, etc. before `.md` in both filenames. Inline
+reviews return an unvalidated ledger in the response without writing files.
 Source IDs identify the lens and finding within that round. Use one primary
 location: `path:52` or `path:L52-71` for code, `path:FILE` for Lens 2
 whole-file scope findings, or `PR-body` for PR descriptions. `OPEN` and `ASKED`
@@ -93,17 +103,23 @@ F01 | L1-01,L2-01 | Redundant adapter | src/client.py:52 | FIXED
 F02 | L2-02 | Linear lookup | src/registry.py:88 | DEFERRED-142 | Registry capped at 32 entries | Dynamic registration enabled
 ```
 
-Run `scripts/validate-ledger.sh <ledger-file> <ledger-file>.reports` to check
-closure. Add `--before-fixes` to allow unresolved rows during intake. For a
-focused pass add `--followup` (lenses 1, 3, 6, 7) or `--followup-no-security`
-(1, 3, 6). Full rounds expect all seven.
+Run `scripts/validate-ledger.sh --portable <ledger-file> <ledger-file>.reports`
+to check a full orchestrated review. Add `--before-fixes` before the paths to
+allow unresolved rows during intake. Use the same profile for both checks.
+The validator also accepts existing ledgers that include Lens 7:
+
+| Review | Expected lenses | Profile option |
+|---|---|---|
+| Portable full | 1–6 | `--portable` |
+| Portable focused | 1, 3, 6 | `--followup-no-security` |
+| Seven-lens ledger | 1–7 | none |
+| Focused ledger with Lens 7 | 1, 3, 6, 7 | `--followup` |
 
 ## Making it sharp for your repo
 
-The command works on any codebase as-is. What makes it sharp is a short
-`## Review lenses` section in your repo's `CLAUDE.md`, which the orchestrator quotes
-verbatim into the matching lens briefs. It holds the things that cannot be derived
-from the tree:
+Add a short `## Review lenses` section to applicable repository instructions
+such as `AGENTS.md`. The coordinator quotes matching sections verbatim into
+reviewer briefs. Include facts that cannot be derived from the tree:
 
 - **Failure classes this codebase has actually shipped**, for lens 3. A hazard list
   earned from real bugs beats anything derived from the stack. Without it, lens 3
@@ -116,11 +132,6 @@ from the tree:
   core types and shared utilities that everything else builds on.
 - **Comment forms a lint rule requires**, for lens 6, so it never recommends
   deleting one.
-- **Trust boundaries and privilege invariants**, for lens 7, when the repo has
-  domain-specific auth, credential delegation, or sandboxing rules beyond the default
-  five security surfaces (or point lens 7 at `THREAT_MODEL.md` / a `## Threat model`
-  section in `ARCHITECTURE.md`; lens 7 will also flag `THREAT_MODEL_DRIFT` when a PR
-  adds or changes a trust boundary without updating it).
 
 An example from the ESP32 firmware this was written for:
 
@@ -167,13 +178,9 @@ Ruff's `ERA` rule already rejects commented-out code; do not spend findings on i
 
 ## Using the skills on their own
 
-The seven bundled skills are ordinary Claude Code skills and work outside the
-command: `lenses:removing-bandaids`, `lenses:trimming-bloat`,
-`lenses:checking-correctness`, `lenses:reshaping-latent-design`,
-`lenses:evaluating-architecture`, `lenses:fixing-comments`,
-`lenses:auditing-security`. Each is advisory: it diagnoses and proposes (and
-`lenses:auditing-security` can also bootstrap or update a repository's concise
-`THREAT_MODEL.md`), and the human decides.
+For a standalone portable pass, ask the agent to read `skills/<name>/SKILL.md`
+and apply it to a specific range. This skips orchestration and ledger validation.
+
 
 ## License
 
