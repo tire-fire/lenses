@@ -64,8 +64,8 @@ Then, in any repo:
    with the skill it needs and a brief written for that lens.
 4. **Accounts for every finding** before the first fix. Each reviewer numbers its
    findings and reports a count, even when clean. The ledger preserves all source
-   IDs when reviewers agree. Validation checks the round's original reports against
-   the ledger for missing, duplicate or unknown IDs and incomplete reports.
+   IDs when reviewers agree. Validation checks report footers, counts, nonempty
+   first payload fields and exact ID coverage, not the meaning of each finding.
 5. **Synthesizes**: convergent findings first, single-lens findings verified before
    acting, rejections written down with a citation, and an audit of the orchestrator's
    own fix diff hunk by hunk, because the lenses only ever saw the pre-fix code.
@@ -81,13 +81,14 @@ Then, in any repo:
 ## Reading a review ledger
 
 Each round pairs `/tmp/lens-ledger-<branch>.md` with its `.md.reports` file.
-Source IDs identify the lens and finding within that round. `OPEN` and `ASKED`
+Source IDs identify the lens and finding within that round. Use one primary
+location (`path:52`, `path:L52-71` or `PR-body`). `OPEN` and `ASKED`
 block closure; resolve each row as `FIXED`, `REJECTED-<citation>` or
 `DEFERRED-<ticket>`. A deferral needs two extra fields: the limit that makes
 it acceptable now and a concrete trigger to revisit it.
 
 ```text
-F01 | L1-03,L2-01 | Redundant adapter | src/client.py:52 | FIXED
+F01 | L1-01,L2-01 | Redundant adapter | src/client.py:52 | FIXED
 F02 | L2-02 | Linear lookup | src/registry.py:88 | DEFERRED-142 | Registry capped at 32 entries | Dynamic registration enabled
 ```
 

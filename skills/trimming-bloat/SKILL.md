@@ -20,6 +20,6 @@ Examples:
 - `date.js:L4: native: moment.js imported for one format call. Intl.DateTimeFormat, 0 deps.`
 - `repo.py:L88: yagni: AbstractRepository with one implementation. Inline it until a second one exists.`
 - `client.py:L52-71: delete: unused private retry wrapper; no callers or registrations. Nothing replaces it.`
-- `util.py:L30-44: shrink: loop assigns each pair into a fresh dict, last key wins. dict(pairs).`
+- `util.py:L30-44: shrink: loop copies a list of two-tuples into a fresh dict, last value per key wins. dict(pairs).`
 Rules:
 - Out of scope (drop silently): correctness bugs, security, performance. Never flag tests or `assert` checks for deletion.
