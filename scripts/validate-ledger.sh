@@ -34,7 +34,7 @@ function trim(s) {
   return s
 }
 function location(s, lines) {
-  if (s == "PR-body") return 1
+  if (s == "PR-body" || s ~ /^.+:FILE$/) return 1
   if (s !~ /^.+:L?[1-9][0-9]*(-L?[1-9][0-9]*)?$/) return 0
   sub(/^.*:/, "", s)
   gsub(/L/, "", s)

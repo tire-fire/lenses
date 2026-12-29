@@ -82,7 +82,8 @@ Then, in any repo:
 
 Each round pairs `/tmp/lens-ledger-<branch>.md` with its `.md.reports` file.
 Source IDs identify the lens and finding within that round. Use one primary
-location (`path:52`, `path:L52-71` or `PR-body`). `OPEN` and `ASKED`
+location: `path:52` or `path:L52-71` for code, `path:FILE` for Lens 2
+whole-file scope findings, or `PR-body` for PR descriptions. `OPEN` and `ASKED`
 block closure; resolve each row as `FIXED`, `REJECTED-<citation>` or
 `DEFERRED-<ticket>`. A deferral needs two extra fields: the limit that makes
 it acceptable now and a concrete trigger to revisit it.
