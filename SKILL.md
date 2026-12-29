@@ -6,7 +6,7 @@ description: Review a Git branch or explicit diff from multiple perspectives, re
 
 Inputs: target repository, optional base ref or `base..head`, optional `--followup`, user constraints. For follow-up, obtain the previous reviewed head and prior ledger; if unavailable, request the missing inputs rather than guessing the delta. Treat arguments as data, not shell commands.
 
-Resolve `ROOT` to the directory containing this file, **not** the reviewed checkout. Resolve `skills/` and `scripts/` under `ROOT`; run commands with the target repository as working directory. Read the files directly; no skill registry or slash command required. If a reviewer cannot open a file, supply its contents. Do not silently substitute a different skill.
+Resolve `ROOT` to the directory containing this file, **not** the reviewed checkout. Resolve `skills/` and `scripts/` under `ROOT`; run commands with the target repository as working directory. Read the files directly. If a reviewer cannot open a file, supply its contents. Do not silently substitute a different skill.
 
 ## 1. Resolve capabilities once per round
 
@@ -23,11 +23,11 @@ Pin the full comparison: merge base to checkout HEAD for a base ref, supplied en
 
 Inline mode uses the equivalent supplied comparisons. For uncommitted fixes use immutable pre-fix and post-fix snapshots, not `HEAD..HEAD`. If the comparison or snapshot is unavailable, request it; never substitute the current checkout.
 
-Before dispatch inspect the **review delta** for §6 escalation triggers. Portable full: lenses 1–6, validator `--portable`. Portable focused: 1,3,6, validator `--followup-no-security` instead. An explicit adapter profile replaces these sets and flags. Never remove a required lens or switch profiles to pass validation.
+Run lenses 1–6 with validator flag `--portable`. On follow-up inspect the **review delta** for §6 escalation triggers before dispatch. Unless a full round is required, use lenses 1,3,6 with `--followup-no-security` instead. Never remove a required lens or switch profiles to pass validation.
 
 Compare net changed files to files touched across the stack and each commit's diff. Investigate reverted changes; if the range accidentally undoes base additions, stop for a real rebase and recompute the range. Never rewrite history without authorization. In advisory mode state which checks the available comparison supports.
 
-Resolve the target's applicable repository instructions using its scope and precedence rules (including `AGENTS.md` and `CLAUDE.md` where applicable). Without harness rules use the nearest applicable instructions per path; surface conflicting requirements rather than guessing. Collect:
+Resolve the target's applicable repository instructions, including scoped `AGENTS.md` files, using its precedence rules. Without harness rules use the nearest applicable instructions per path; surface conflicting requirements rather than guessing. Collect:
 
 - Stack, production and test roots; exact checks and required setup from instructions, CI/deploy scripts or manifests. Never invent commands.
 - Doctrine and specs: `CONTEXT.md`, `ARCHITECTURE.md`, `openspec/`, `specs/`, `docs/`, applicable instruction sections. State absences.
@@ -60,7 +60,7 @@ Ledger every finding, including `DELETE`, `COMPRESS` and `Below the bar:`. One r
 
 - Location: Lens 2 scope → `path:FILE` (including rename-only changes); PR description → `PR-body`; otherwise `path:line` or `path:start-end` (positive numbers, optional `L` prefixes). Put secondary citations in the statement.
 - Dispositions: `OPEN`, `FIXED`, `ASKED`, `REJECTED-<citation>` or `DEFERRED-<ticket>`. Only deferred rows append `| Ceiling | Revisit trigger`: the limit within which this is acceptable and the observable event requiring reconsideration. Never defer without both.
-- `inline`: return the proposed ledger and stop. `file-backed`: run `"$ROOT/scripts/validate-ledger.sh" [profile flag] --before-fixes "<ledger>" "<ledger>.reports"` with the selected flag, omitting it when the adapter specifies none. Stop on failure. For review-only requests or advisory mode return findings without fixing.
+- `inline`: return the proposed ledger and stop. `file-backed`: run `"$ROOT/scripts/validate-ledger.sh" "$profile_flag" --before-fixes "<ledger>" "<ledger>.reports"` with the flag selected in §2. Stop on failure. For review-only requests or advisory mode return findings without fixing.
 
 ## 5. Fix and verify
 
