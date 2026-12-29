@@ -8,17 +8,22 @@ Inputs: target repository, optional base ref or `base..head`, optional `--follow
 
 Resolve `ROOT` to the directory containing this file, **not** the reviewed checkout. Resolve `skills/` and `scripts/` under `ROOT`; run commands with the target repository as working directory. Read the files directly; no skill registry or slash command required. If a reviewer cannot open a file, supply its contents. Do not silently substitute a different skill.
 
-## 1. Select the execution mode before dispatch
+## 1. Resolve capabilities once per round
 
-- Default portable profile: lenses 1–6, validator flag `--portable`. Focused follow-up: 1,3,6, flag `--followup-no-security` **instead**. An explicit adapter profile replaces these sets and flags. Never drop a required lens or change profiles to make a failed review pass.
-- `parallel`: dispatch all selected reviewers concurrently in isolated contexts. `sequential`: if concurrency is limited, use fresh contexts in batches or one at a time. Give each the same immutable diff and profile, never the other reports or the author's rationale. Do not edit until all finish.
-- `single-context`: if isolation is unavailable, apply each lens separately to the same snapshot. Mark results **non-independent, advisory**; never count agreement as independent corroboration.
-- `advisory`: without Bash, Git, awk, writable scratch storage or script execution, use available read tools and a supplied diff or native version-control comparison. If no comparison is available, request one. Without the validator, return a proposed ledger marked `unvalidated`; never claim checked coverage. No edits or resolved-review claim in any advisory mode.
-- Return profile, lens IDs, execution mode, range, validation status, unresolved findings and artifact locations (or inline ledger). Distinguish unavailable checks from passing checks.
+Record two independent decisions and reuse them through closure:
+
+- Dispatch: `parallel` for concurrent isolated reviewers, `sequential` for fresh contexts in batches or one at a time, `single-context` otherwise. In shared context apply each lens separately and mark findings non-independent; agreement is not corroboration.
+- Ledger: `file-backed` only with Bash, Git, awk, script execution and writable review storage. Otherwise `inline`: use available read tools and a supplied diff or native comparison, never run the bundled scripts, and mark the proposed ledger `unvalidated`.
+
+`single-context` or `inline` makes the run advisory: no edits or resolved-review claim. A validated ledger does not establish independence. Return profile, lens IDs, dispatch, range, validation status, unavailable checks, unresolved findings and artifact paths or inline ledger.
 
 ## 2. Resolve range and repository profile once
 
-When execution is available, run `"$ROOT/scripts/resolve-range.sh"` with the base or range as a single argument, or no arguments for automatic upstream discovery. Pass `--followup` separately before the ref if used. If discovery fails, use an explicit base. For a base ref use its merge base with HEAD, not its tip. For a supplied range preserve the endpoints. Pin the compared revisions before dispatch; do not combine results across different snapshots.
+Pin the full comparison: merge base to checkout HEAD for a base ref, supplied endpoints for `base..target`. In file-backed mode run `"$ROOT/scripts/resolve-range.sh"` with that ref or range, or no argument for automatic discovery. For a committed follow-up run `"$ROOT/scripts/resolve-range.sh" --followup "$previous" "$comparison"` where `comparison` is the original base ref or full range ending at the new target. If omitted, discover the full comparison first and pass its `CONTEXT_RANGE`. Use `RANGE` for review and `CONTEXT_RANGE` only for caller context. If history diverged, restart with a full review.
+
+Inline mode uses the equivalent supplied comparisons. For uncommitted fixes use immutable pre-fix and post-fix snapshots, not `HEAD..HEAD`. If the comparison or snapshot is unavailable, request it; never substitute the current checkout.
+
+Before dispatch inspect the **review delta** for §6 escalation triggers. Portable full: lenses 1–6, validator `--portable`. Portable focused: 1,3,6, validator `--followup-no-security` instead. An explicit adapter profile replaces these sets and flags. Never remove a required lens or switch profiles to pass validation.
 
 Compare net changed files to files touched across the stack and each commit's diff. Investigate reverted changes; if the range accidentally undoes base additions, stop for a real rebase and recompute the range. Never rewrite history without authorization. In advisory mode state which checks the available comparison supports.
 
@@ -26,11 +31,13 @@ Resolve the target's applicable repository instructions using its scope and prec
 
 - Stack, production and test roots; exact checks and required setup from instructions, CI/deploy scripts or manifests. Never invent commands.
 - Doctrine and specs: `CONTEXT.md`, `ARCHITECTURE.md`, `openspec/`, `specs/`, `docs/`, applicable instruction sections. State absences.
-- `## Review lenses` overrides: quote matching sections verbatim into the relevant briefs, or state absent. Use the configured review-notes directory or a fresh per-review directory in the platform temporary location. Keep artifacts outside the reviewed diff.
+- `## Review lenses` overrides: quote matching sections verbatim into the relevant briefs, or state absent. For file-backed rounds use the configured review-notes directory or a fresh per-review directory in the platform temporary location. Keep artifacts outside the reviewed diff.
 
 ## 3. Dispatch read-only reviewers
 
-Give each selected reviewer: repository path, stack, branch, pinned range, roots, applicable instruction and doctrine paths, its overrides, its skill and the report format below. Omit commit messages. If model selection exists, prefer higher reasoning capacity for correctness and fixes, standard capacity otherwise; honor user and repository overrides. Use the available default when selection is unsupported.
+Use §1 dispatch. Give each reviewer the same immutable review delta, full caller context, target snapshot, repository path, stack, branch, roots, applicable instructions and doctrine, its overrides, skill and report format. In every lens, `HEAD` means the pinned post-change snapshot. Read all source and repository guidance at that snapshot via revision-aware tools or a matching worktree. Omit commit messages and other reports. If model selection exists, prefer higher reasoning capacity for correctness and fixes, standard otherwise; honor user/repo overrides.
+
+Before the first and final PR checks, the coordinator obtains the current PR body or supplied draft. Pass it to Lens 6 if available; otherwise record missing PR coverage in the coordinator's status, never inside a report.
 
 Read `skills/<name>/SKILL.md` for the assigned lens:
 
@@ -39,7 +46,7 @@ Read `skills/<name>/SKILL.md` for the assigned lens:
 3. `checking-correctness`: include Lens 3 hazards and discovered spec/design paths.
 4. `reshaping-latent-design`: start vocabulary inventory at Lens 4 paths.
 5. `evaluating-architecture`: review cross-unit ownership and boundaries.
-6. `fixing-comments`: include untouched comments above changed code and Lens 6 lint exemptions. Check the PR body or draft in the first and final rounds via the available provider or supplied text. Report unavailable PR context to the coordinator separately.
+6. `fixing-comments`: include untouched comments above changed code, Lens 6 lint exemptions and any supplied PR text.
 
 Reviewer rules: read applicable instructions first. Diagnose only. Verify claims in source, trace unchanged callers, cite locations, mark uncertainty. No full, DB or browser suites. Only fast targeted checks needed for evidence when permitted; scratch files only in the review workspace. Report actionable findings only, no narration, KEEP lists or out-of-scope items. On rechecks include new regressions and still-broken findings, not verified fixes.
 
@@ -47,15 +54,17 @@ Transport overrides standalone output formatting. Prefix each skill-schema findi
 
 ## 4. Reconcile before editing
 
-Use `lens-ledger-<review-id>.md` inside the chosen workspace, suffixing the stem with `-r2`, `-r3`, etc. for later rounds. Strip trailing line breaks from each original reply, join blocks with exactly one LF and terminate with one LF. Save as `<ledger>.reports` without other changes. Never reconstruct IDs or counts from ledger rows.
+Wait for every selected reviewer. In `file-backed` mode use `lens-ledger-<review-id>.md` inside the chosen workspace, suffixing the stem with `-r2`, `-r3`, etc. for later rounds. Strip trailing line breaks from each original reply, join blocks with exactly one LF and terminate with one LF. Save as `<ledger>.reports` without other changes. Never reconstruct IDs or counts from ledger rows.
 
 Ledger every finding, including `DELETE`, `COMPRESS` and `Below the bar:`. One row per issue: `ID | Sources | One-line statement | Location | Disposition`. Unique row IDs; no table header, outer pipes or embedded pipes. Combine convergent findings by listing all source IDs exactly once, e.g. `F01 | L1-01,L2-01 | Redundant adapter | src/client.py:52 | OPEN`.
 
 - Location: Lens 2 scope → `path:FILE` (including rename-only changes); PR description → `PR-body`; otherwise `path:line` or `path:start-end` (positive numbers, optional `L` prefixes). Put secondary citations in the statement.
 - Dispositions: `OPEN`, `FIXED`, `ASKED`, `REJECTED-<citation>` or `DEFERRED-<ticket>`. Only deferred rows append `| Ceiling | Revisit trigger`: the limit within which this is acceptable and the observable event requiring reconsideration. Never defer without both.
-- Without script execution or writable storage, return the proposed ledger inline and stop. Otherwise run `"$ROOT/scripts/validate-ledger.sh" [profile flag] --before-fixes "<ledger>" "<ledger>.reports"` with the selected flag, omitting it when the adapter specifies none. Stop on failure. For review-only requests or advisory mode return findings without fixing.
+- `inline`: return the proposed ledger and stop. `file-backed`: run `"$ROOT/scripts/validate-ledger.sh" [profile flag] --before-fixes "<ledger>" "<ledger>.reports"` with the selected flag, omitting it when the adapter specifies none. Stop on failure. For review-only requests or advisory mode return findings without fixing.
 
 ## 5. Fix and verify
+
+Before edits, require the worktree to match the pinned post-change snapshot, including any reviewed uncommitted changes. If it differs, stop or use an authorized isolated worktree at that snapshot. Never change another checkout or mix findings from different snapshots.
 
 Only with edit authorization and successful intake: prioritize corroborated findings, verify single-lens claims in source, and cite rejections. Prefer simpler ownership over additional guards, locks, markers or retries. When delegating, use a fresh fixer with the round's ledger rows and the range integrity gate. Update rows as fixes land; search production roots for invalidated claims. Audit the complete fix diff for unintended edits. Run targeted lint, type and test checks after each round. Falsify changed tests against the unfixed behavior in isolation. Run full and browser suites once before opening/updating a PR when applicable. Report checks not run.
 
@@ -63,7 +72,7 @@ At round close rerun the same validator command without `--before-fixes`; `OPEN`
 
 ## 6. Follow-up
 
-After behavior or structure changes, repeat §§1–5 on `<previous-reviewed-head>..HEAD` with the full base-to-head range as caller context. Include prior findings to recheck; exclude cited rejections unless invalidated. If fixes are uncommitted, compare the actual pre-fix and post-fix snapshots instead of an empty HEAD range. Comment/name/wording/test-only edits may skip with a stated reason.
+After behavior or structure changes, repeat §§1–5 with the last reviewed target as `previous` and the fix snapshot as the new target. Include prior findings to recheck; exclude cited rejections unless invalidated. Comment/name/wording/test-only edits may skip with a stated reason.
 
 - Use the full selected profile if fixes reshaped cross-package architecture or introduced data structures or files. Otherwise use its focused profile.
 - Stop on clean results. If only comment phrasing or identifier/test names remain, apply authorized fixes, check and stop.

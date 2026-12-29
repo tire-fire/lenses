@@ -6,7 +6,7 @@ Scope:
 - Owned here: data representation (sum types, tables, value types replacing parallel structures or flag clusters), canonical/internal design analogies (unifying hand-rolled mechanisms onto an existing repo or textbook construct), and module depth (adding a deep module for a smeared decision or inlining a shallow/wrong abstraction).
 - Out of scope (drop silently): unused symbols/params/fields/enum cases, uncalled functions, dead branches, cyclomatic complexity, function length, nesting depth, renames, extract-helper mechanical DRY, merging identical loops without a shared concept, adding a `mode`/`kind` flag that forks control flow, intra-unit control-flow band-aids, single-site stdlib reuse, and cross-unit/cross-layer state ownership or boundary coupling.
 Internal gates (apply before emitting any candidate; do not output gate prose):
-1. Audit HEAD, not the diff: report only awkward shapes still present at HEAD with structure left to collapse; never narrate or commend completed replacements.
+1. Audit the post-change snapshot (default HEAD), not just the diff: report only awkward shapes still present there with structure left to collapse; never narrate or commend completed replacements.
 2. Search for existing repo vocabulary first (core types, abstractions, shared utilities) so findings adopt existing repo types rather than proposing parallel ones.
 3. Function & target gate: identify the candidate's function as verb-noun apart from mechanism and its machinery-free target; when removing a component, verify where its function is reassigned.
 4. Four lenses:

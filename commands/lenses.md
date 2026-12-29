@@ -9,5 +9,4 @@ Claude profile: full 1–7 (no validator flag); focused 1,3,6,7 (`--followup`) o
 Additional Claude lens:
 7. `auditing-security`: invoke `lenses:auditing-security` on `<RANGE>` (quoting per-repo Lens 7 trust boundaries verbatim if present).
 - On `THREAT_MODEL_DRIFT`, update or bootstrap `THREAT_MODEL.md` / `ARCHITECTURE.md` using the 8-element schema in `lenses:auditing-security`.
-- Full follow-up triggers are defined by the shared protocol.
-- Otherwise run: Lens 1 (`removing-bandaids`), Lens 3 (`checking-correctness`), Lens 6 (`fixing-comments`), and Lens 7 (`auditing-security`, omit on pure comment/CSS/internal-refactor fixes; may combine Lenses 3 and 7 into one agent on small deltas).
+- For focused rounds, omit Lens 7 only on pure comment/CSS/internal-refactor fixes. On small deltas, Lenses 3 and 7 may share an agent; return separate report blocks.

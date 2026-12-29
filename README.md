@@ -17,7 +17,11 @@ Report findings only.
 The portable profile runs lenses 1–6. The Claude Code `/lenses` adapter retains
 all seven. Profiles are explicit: a portable pass does not satisfy a seven-lens
 review. Specify a base ref or `base..head` to avoid relying on remote discovery.
-For `--followup`, supply the previous reviewed head and ledger.
+For `--followup`, supply the previous reviewed head and ledger. The coordinator
+uses `scripts/resolve-range.sh --followup <previous-head> <base-ref|base..target>`
+to pin the fix delta (`RANGE`) separately from caller context (`CONTEXT_RANGE`).
+An explicit target need not be checked out for review; edits require a matching
+worktree.
 
 | Available capabilities | Result |
 |---|---|
@@ -76,9 +80,8 @@ Then, in any repo:
    Stacked branches are reviewed as a stack.
 2. **Resolves a repo profile** from the tree: the stack, the check commands (from
    repository instructions, the deploy or CI script, or the package manifest), which directories
-   ship and which only test, whether an architecture document or threat model
-   (`THREAT_MODEL.md` / `ARCHITECTURE.md`) exists, and the per-repo lens block
-   described below. Every lens is briefed from the same profile.
+   ship and which only test, architecture and spec paths, and the per-repo lens
+   block described below. Lens 7 checks threat-model documentation separately.
 3. **Launches all seven lenses in one message**, each as a `general-purpose` subagent
    with the skill it needs and a brief written for that lens.
 4. **Accounts for every finding** before the first fix. Each reviewer numbers its
@@ -99,8 +102,10 @@ Then, in any repo:
 
 ## Reading a review ledger
 
-Each round pairs `lens-ledger-<review-id>.md` with its `.md.reports` file in a
-fresh temporary directory or the repository's configured review-notes directory.
+File-backed rounds pair `lens-ledger-<review-id>.md` with its `.md.reports`
+file in a fresh temporary directory or the configured review-notes directory.
+Later rounds insert `-r2`, `-r3`, etc. before `.md` in both filenames. Inline
+reviews return an unvalidated ledger in the response without writing files.
 Source IDs identify the lens and finding within that round. Use one primary
 location: `path:52` or `path:L52-71` for code, `path:FILE` for Lens 2
 whole-file scope findings, or `PR-body` for PR descriptions. `OPEN` and `ASKED`

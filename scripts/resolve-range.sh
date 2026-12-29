@@ -1,17 +1,32 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+PREVIOUS=""
+if [[ "${1:-}" == "--followup" ]]; then
+  if [[ $# != 3 || -z "$2" || -z "$3" ]]; then
+    echo "Usage: resolve-range.sh --followup <previous-head> <base-ref|base..target>" >&2
+    exit 1
+  fi
+  PREVIOUS="$2"
+  shift 2
+fi
 ARG="${1:-}"
-if [[ "$ARG" == "--followup" || "$ARG" == "followup" ]]; then
-  ARG="${2:-}"
+if [[ $# -gt 1 || "$ARG" == -* || "$ARG" == *...* ]]; then
+  echo "Usage: resolve-range.sh [base-ref|base..target]" >&2
+  exit 1
 fi
 
+commit_id() {
+  git rev-parse --verify --end-of-options "${1}^{commit}"
+}
+
 if [[ "$ARG" == *".."* ]]; then
-  BASE="${ARG%%..*}"
-  HEAD_REF="${ARG#*..}"
-  BASE_REF="$BASE"
+  BASE_REF="${ARG%%..*}"
+  BASE="$(commit_id "$BASE_REF")"
+  BASE_TIP="$BASE"
+  HEAD_REF="$(commit_id "${ARG#*..}")"
 else
-  HEAD_REF="HEAD"
+  HEAD_REF="$(commit_id HEAD)"
   if [[ -n "$ARG" ]]; then
     BASE_REF="$ARG"
   else
@@ -27,11 +42,20 @@ else
       BASE_REF="$REMOTE/${DEF_BRANCH:-main}"
     fi
   fi
-  BASE="$(git merge-base "$BASE_REF" "$HEAD_REF")"
+  BASE_TIP="$(commit_id "$BASE_REF")"
+  BASE="$(git merge-base "$BASE_TIP" "$HEAD_REF")"
 fi
 
+CONTEXT_RANGE="${BASE}..${HEAD_REF}"
+AHEAD_ON_BASE="$(git rev-list --count "${BASE}..${BASE_TIP}")"
+if [[ -n "$PREVIOUS" ]]; then
+  BASE="$(commit_id "$PREVIOUS")"
+  if ! git merge-base --is-ancestor "$BASE" "$HEAD_REF"; then
+    echo "Previous reviewed head is not an ancestor of the target; start a full review." >&2
+    exit 1
+  fi
+fi
 RANGE="${BASE}..${HEAD_REF}"
-AHEAD_ON_BASE="$(git rev-list --count "${BASE}..${BASE_REF}" 2>/dev/null || echo 0)"
 COMMIT_COUNT="$(git rev-list --count "$RANGE")"
 
 DIFF_FILES="$(git diff --name-only "$RANGE" | sort -u)"
@@ -40,6 +64,7 @@ EXTRA_IN_LOG="$(comm -13 <(printf '%s\n' "$DIFF_FILES") <(printf '%s\n' "$LOG_FI
 
 echo "BASE_REF=$BASE_REF"
 echo "BASE=$BASE"
+echo "CONTEXT_RANGE=$CONTEXT_RANGE"
 echo "RANGE=$RANGE"
 echo "COMMITS_IN_RANGE=$COMMIT_COUNT"
 echo "BASE_COMMITS_AHEAD_OF_MERGE_BASE=$AHEAD_ON_BASE"
