@@ -15,7 +15,7 @@ what stops single-lens findings from evaporating.
 | # | Lens | Question it asks | Skill |
 |---|------|------------------|-------|
 | 1 | removing-bandaids | What intra-unit accidental complexity (timing loops, dead transitions, local band-aid guards, shallow wrappers) can be removed so the code does its job directly? | bundled |
-| 2 | trimming-bloat | For each file in the diff: what breaks in the shipping product if this file's changes are dropped? Then, what is bloat? | bundled (MIT, derived from ponytail by Dietrich Gebert) |
+| 2 | trimming-bloat | What breaks if this file's changes disappear? If the behavior is needed, can a repo primitive, standard library, platform feature, existing dependency or simpler implementation preserve it, including failure behavior? | bundled (MIT, derived from ponytail by Dietrich Gebert) |
 | 3 | checking-correctness | Where does functional or concurrency logic break, does each new guard cover every reader of what it guards, is every claim the repo's specs and design docs make about the changed code true, and can each new code path actually fire in the shipping build? | bundled |
 | 4 | reshaping-latent-design | What data representation or canonical/internal repo abstraction is this code secretly trying to be, and what structure disappears if it becomes that? | bundled |
 | 5 | evaluating-architecture | Across units and layers, is each fact stored where its decision is made, and what single change would force both sides of a boundary to move? | bundled |
@@ -62,9 +62,10 @@ Then, in any repo:
    described below. Every lens is briefed from the same profile.
 3. **Launches all seven lenses in one message**, each as a `general-purpose` subagent
    with the skill it needs and a brief written for that lens.
-4. **Ledgers every finding** into `/tmp/lens-ledger-<branch>.md` with a disposition
-   of `FIXED`, `DEFERRED-<ticket>`, `ASKED` or `REJECTED-<citation>`, before the first
-   edit.
+4. **Accounts for every finding** before the first fix. Each reviewer numbers its
+   findings and reports a count, even when clean. The ledger preserves all source
+   IDs when reviewers agree. Validation checks the round's original reports against
+   the ledger for missing, duplicate or unknown IDs and incomplete reports.
 5. **Synthesizes**: convergent findings first, single-lens findings verified before
    acting, rejections written down with a citation, and an audit of the orchestrator's
    own fix diff hunk by hunk, because the lenses only ever saw the pre-fix code.
@@ -76,6 +77,24 @@ Then, in any repo:
    reshaped cross-package architecture or introduced new types/files, in which case
    all seven lenses run again). A follow-up is required whenever the fixes changed
    behavior or structure, and the loop stops once a round finds only names and wording.
+
+## Reading a review ledger
+
+Each round pairs `/tmp/lens-ledger-<branch>.md` with its `.md.reports` file.
+Source IDs identify the lens and finding within that round. `OPEN` and `ASKED`
+block closure; resolve each row as `FIXED`, `REJECTED-<citation>` or
+`DEFERRED-<ticket>`. A deferral needs two extra fields: the limit that makes
+it acceptable now and a concrete trigger to revisit it.
+
+```text
+F01 | L1-03,L2-01 | Redundant adapter | src/client.py:52 | FIXED
+F02 | L2-02 | Linear lookup | src/registry.py:88 | DEFERRED-142 | Registry capped at 32 entries | Dynamic registration enabled
+```
+
+Run `scripts/validate-ledger.sh <ledger-file> <ledger-file>.reports` to check
+closure. Add `--before-fixes` to allow unresolved rows during intake. For a
+focused pass add `--followup` (lenses 1, 3, 6, 7) or `--followup-no-security`
+(1, 3, 6). Full rounds expect all seven.
 
 ## Making it sharp for your repo
 
