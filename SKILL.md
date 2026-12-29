@@ -19,7 +19,7 @@ Record two independent decisions and reuse them through closure:
 
 ## 2. Resolve range and repository profile once
 
-Pin the full comparison: merge base to checkout HEAD for a base ref, supplied endpoints for `base..target`. In file-backed mode run `"$ROOT/scripts/resolve-range.sh"` with that ref or range, or no argument for automatic discovery. For a committed follow-up run `"$ROOT/scripts/resolve-range.sh" --followup "$previous" "$comparison"` where `comparison` is the original base ref or full range ending at the new target. If omitted, discover the full comparison first and pass its `CONTEXT_RANGE`. Use `RANGE` for review and `CONTEXT_RANGE` only for caller context. If history diverged, restart with a full review.
+Pin the full comparison: merge base to checkout HEAD for a base ref, supplied endpoints for `base..target`. For committed, file-backed reviews invoke `"$ROOT/scripts/resolve-range.sh"` once. On follow-up pass `--followup "$previous"` first. In either case append the base ref or full range ending at the new target if supplied; omit it for automatic upstream discovery. Use `RANGE` for review and `CONTEXT_RANGE` for caller context. If history diverged, restart with a full review.
 
 Inline mode uses the equivalent supplied comparisons. For uncommitted fixes use immutable pre-fix and post-fix snapshots, not `HEAD..HEAD`. If the comparison or snapshot is unavailable, request it; never substitute the current checkout.
 
@@ -35,7 +35,9 @@ Resolve the target's applicable repository instructions, including scoped `AGENT
 
 ## 3. Dispatch read-only reviewers
 
-Use §1 dispatch. Give each reviewer the same immutable review delta, full caller context, target snapshot, repository path, stack, branch, roots, applicable instructions and doctrine, its overrides, skill and report format. In every lens, `HEAD` means the pinned post-change snapshot. Read all source and repository guidance at that snapshot via revision-aware tools or a matching worktree. Omit commit messages and other reports. If model selection exists, prefer higher reasoning capacity for correctness and fixes, standard otherwise; honor user/repo overrides.
+Use §1 dispatch. Give each reviewer the same immutable review delta, full caller context, target snapshot, repository path, stack, branch, roots, applicable instructions and doctrine, its overrides, skill and report format. Omit commit messages and other reports. If model selection exists, prefer higher reasoning capacity for correctness and fixes, standard otherwise; honor user/repo overrides.
+
+In every lens, `HEAD` means the pinned post-change snapshot. Read current source and repository guidance there via revision-aware tools or a matching worktree. For historical evidence, inspect the pinned `RANGE` base for pre-fix behavior or the pinned `CONTEXT_RANGE` base for pre-branch behavior, including unchanged callers. For snapshot comparisons use the corresponding pre-change snapshots. Identify the revision in historical citations; never treat old guidance as current.
 
 Before the first and final PR checks, the coordinator obtains the current PR body or supplied draft. Pass it to Lens 6 if available; otherwise record missing PR coverage in the coordinator's status, never inside a report.
 

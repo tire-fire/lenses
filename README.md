@@ -17,9 +17,15 @@ Report findings only.
 The root `SKILL.md` runs lenses 1–6. Lens 7 is a separate skill, not part of
 the orchestrated review. Specify a base ref or `base..head` to avoid relying
 on remote discovery.
-For `--followup`, supply the previous reviewed head and ledger. The coordinator
-uses `scripts/resolve-range.sh --followup <previous-head> <base-ref|base..target>`
-to pin the fix delta (`RANGE`) separately from caller context (`CONTEXT_RANGE`).
+
+For `--followup`, supply the previous reviewed head and ledger. For committed,
+file-backed follow-ups, the coordinator runs
+`scripts/resolve-range.sh --followup <previous-head> [base-ref|base..target]`
+once. Omit the comparison for automatic upstream discovery. `RANGE` is the fix
+delta; `CONTEXT_RANGE` is the full branch comparison.
+
+Inline reviews use supplied or native comparisons without running scripts.
+For uncommitted fixes, compare immutable pre-fix and post-fix snapshots.
 An explicit target need not be checked out for review; edits require a matching
 worktree.
 

@@ -3,8 +3,8 @@ set -euo pipefail
 
 PREVIOUS=""
 if [[ "${1:-}" == "--followup" ]]; then
-  if [[ $# != 3 || -z "$2" || -z "$3" ]]; then
-    echo "Usage: resolve-range.sh --followup <previous-head> <base-ref|base..target>" >&2
+  if [[ $# -lt 2 || $# -gt 3 || -z "$2" || ( $# == 3 && -z "$3" ) ]]; then
+    echo "Usage: resolve-range.sh --followup <previous-head> [base-ref|base..target]" >&2
     exit 1
   fi
   PREVIOUS="$2"
