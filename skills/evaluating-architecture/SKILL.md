@@ -6,6 +6,7 @@ Authority: Read and cite `CONTEXT.md`, `ARCHITECTURE.md`, or applicable reposito
 Axes ("no" = finding):
 1. Ownership: Is state stored where decisions about it are made? Move state to decision owner or make owner authoritative and callers read-only.
    - **Behavior follows lifecycle.** When an existing lifecycle owns a behavior, does entering and leaving it enable and disable that behavior? Flag another component inspecting the active state, mirroring it in a flag, or running a parallel state machine solely to decide whether the behavior is allowed. Name the owner and the lifecycle hooks that could replace the external gate. Exclude observation for diagnostics and work that must span lifecycle boundaries.
+   - When workflows share a lifecycle, check that corresponding phases have consistent responsibilities. Allow workflows to skip, combine or repeat phases. Do not require identical implementations or an extra orchestration layer just to make them look alike.
 2. Single authority: Is there one authoritative source for each fact rather than multiple reconstructions (graph walks, handshakes, re-derivation)? Name the authority; make all callers read it.
 3. Layer direction: Do dependencies point strictly downward across layers (no transport/storage/driver holding business/UI/domain rules)? Push higher-layer concepts up or pass opaquely.
 4. Truth propagation: Does the fact owner publish changes directly rather than forcing consumers to recompute or periodically re-sync?
