@@ -44,7 +44,7 @@ to the target and Lenses files. GitHub CLI is optional. Advisory runs never edit
 | # | Lens | Question it asks | Skill |
 |---|------|------------------|-------|
 | 1 | removing-bandaids | What intra-unit accidental complexity (timing loops, dead transitions, local band-aid guards, shallow wrappers) can be removed so the code does its job directly? | bundled |
-| 2 | trimming-bloat | What breaks if this file's changes disappear? If the behavior is needed, can a repo primitive, standard library, platform feature, existing dependency or simpler implementation preserve it, including failure behavior? | bundled (MIT, derived from ponytail by Dietrich Gebert) |
+| 2 | trimming-bloat | What breaks if this change disappears? Does another module already provide the behavior, or could an existing owner provide it without coupling layers? Can a library, platform feature or simpler implementation preserve failure behavior too? | bundled (MIT, derived from ponytail by Dietrich Gebert) |
 | 3 | checking-correctness | Where does functional or concurrency logic break, does each new guard cover every reader of what it guards, is every claim the repo's specs and design docs make about the changed code true, and can each new code path actually fire in the shipping build? | bundled |
 | 4 | reshaping-latent-design | What data representation or canonical/internal repo abstraction is this code secretly trying to be, and what structure disappears if it becomes that? | bundled |
 | 5 | evaluating-architecture | Across units and layers, is each fact stored where its decision is made, and what single change would force both sides of a boundary to move? | bundled |
