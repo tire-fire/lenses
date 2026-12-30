@@ -47,7 +47,7 @@ to the target and Lenses files. GitHub CLI is optional. Advisory runs never edit
 | 2 | trimming-bloat | What breaks if this change disappears? Does another module already provide the behavior, or could an existing owner provide it without coupling layers? Can a library, platform feature or simpler implementation preserve failure behavior too? | bundled (MIT, derived from ponytail by Dietrich Gebert) |
 | 3 | checking-correctness | Where does functional or concurrency logic break, does each new guard cover every reader of what it guards, is every claim the repo's specs and design docs make about the changed code true, and can each new code path actually fire in the shipping build? | bundled |
 | 4 | reshaping-latent-design | What data representation or canonical/internal repo abstraction is this code secretly trying to be, and what structure disappears if it becomes that? | bundled |
-| 5 | evaluating-architecture | Across units and layers, is each fact stored where its decision is made, and what single change would force both sides of a boundary to move? | bundled |
+| 5 | evaluating-architecture | Who owns each decision, which lifecycle controls the behavior, and what change would force both sides of a boundary to move? | bundled |
 | 6 | fixing-comments | Is every comment (including untouched docstrings above modified code) that asserts a mechanism true? Then delete, compress or keep (ignoring formatter-only alignment hunks). | bundled |
 | 7 | auditing-security | Did the diff remove a security guard, violate a trust boundary or threat-model invariant (IDOR, confused deputy, injection, secret leak, fail-open API, asymmetric DoS), or drift from the repo's threat model? | bundled |
 
